@@ -18,7 +18,14 @@ class MeterReadingIngestionService(
     fun ingestMeterReadings(file: MultipartFile) : List<ErrorReport>? {
         val parsedResult = nemParser.parseInput(file.inputStream)
         val parsedReadings = parsedResult.first
-        parsedReadings.chunked(SAVE_BATCH_SIZE).forEach { batch ->
+
+        //This is to avoid trying to upload duplicate rows
+        val existingReadings = meterReadingRepository.findAllByNmiInAndTimestampIn(
+            parsedReadings.map { it.nmi },
+            parsedReadings.map { it.timestamp})
+        val newReadings = parsedReadings.filterNot { it in existingReadings }
+
+        newReadings.chunked(SAVE_BATCH_SIZE).forEach { batch ->
             meterReadingRepository.saveAll(batch)
         }
         return parsedResult.second

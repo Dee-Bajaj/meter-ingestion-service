@@ -113,4 +113,36 @@ class MeterReadingIngestionServiceTest {
 
         verify(meterReadingRepository, times(3)).saveAll<MeterReading>(any())
     }
+
+    @Test
+    fun `SHOULD only save new meter readings`() {
+        val nmi = "NEM100"
+        val timestamp1 = LocalDateTime.of(2025, 1, 1, 0, 0)
+        val timestamp2 = LocalDateTime.of(2025, 1, 1, 0, 30)
+
+        val parsedReadings = listOf(
+            MeterReading(nmi = nmi, timestamp = timestamp1, consumption = BigDecimal("1.1")),
+            MeterReading(nmi = nmi, timestamp = timestamp2, consumption = BigDecimal("2.2"))
+        )
+
+        val existingReadings = listOf(
+            MeterReading(nmi = nmi, timestamp = timestamp1, consumption = BigDecimal("1.1")) // already exists
+        )
+
+        whenever(nemParser.parseInput(any())).thenReturn(Pair(parsedReadings, null))
+        whenever(
+            meterReadingRepository.findAllByNmiInAndTimestampIn(
+                any(), any()
+            )
+        ).thenReturn(existingReadings)
+
+
+        meterReadingIngestionService.ingestMeterReadings(MockMultipartFile("file", ByteArray(0)))
+
+
+        val expectedToBeSaved = listOf(
+            MeterReading(nmi = nmi, timestamp = timestamp2, consumption = BigDecimal("2.2"))
+        )
+        verify(meterReadingRepository).saveAll(expectedToBeSaved)
+    }
 }
