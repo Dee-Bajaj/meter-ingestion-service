@@ -18,7 +18,13 @@ class MeterReadingIngestionService(
     fun ingestMeterReadings(file: MultipartFile) : List<ErrorReport>? {
         val parsedResult = nemParser.parseInput(file.inputStream)
         val parsedReadings = parsedResult.first
-        meterReadingRepository.saveAll(parsedReadings)
+        parsedReadings.chunked(SAVE_BATCH_SIZE).forEach { batch ->
+            meterReadingRepository.saveAll(batch)
+        }
         return parsedResult.second
+    }
+
+    companion object{
+        const val SAVE_BATCH_SIZE = 500
     }
 }
