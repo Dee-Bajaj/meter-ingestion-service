@@ -27,11 +27,12 @@ class NEMParser(
 
         inputStream.bufferedReader().useLines { lines ->
             val lineList = lines.toList()
-            val errors = nemStructureValidator.validateStructure(lineList)
+            val processedLines = preprocessLines(lineList)
+            val errors = nemStructureValidator.validateStructure(processedLines)
             if(errors.isNotEmpty())
                 return Pair(null,errors)
 
-            lineList.forEach { line ->
+            processedLines.forEach { line ->
                 try {
                     when {
                         line.startsWith(NMI_DATA_PREFIX) -> {
@@ -74,6 +75,31 @@ class NEMParser(
     private fun getNumberOfReadingsForGivenInterval(intervalLength: Int): Int {
         return (HOURS_IN_DAY * MINS_IN_HOUR) / intervalLength
     }
+    fun preprocessLines(lines: List<String>): List<String> {
+        val result = mutableListOf<String>()
+        val buffer = StringBuilder()
+
+        for (line in lines) {
+            val trimmed = line.trim()
+
+            if (trimmed.startsWith("100") || trimmed.startsWith(NMI_DATA_PREFIX) || trimmed.startsWith(INTERVAL_DATA_PREFIX) || trimmed.startsWith("400") || trimmed.startsWith("500")  || trimmed.startsWith("900")) {
+                if (buffer.isNotEmpty()) {
+                    result.add(buffer.toString())
+                    buffer.clear()
+                }
+                buffer.append(trimmed)
+            } else {
+                buffer.append(trimmed)
+            }
+        }
+
+        if (buffer.isNotEmpty()) {
+            result.add(buffer.toString())
+        }
+
+        return result
+    }
+
 
     companion object {
         const val LINE_SPLIT_DELIMITER = ","

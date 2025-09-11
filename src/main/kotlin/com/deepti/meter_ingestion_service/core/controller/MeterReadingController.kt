@@ -13,7 +13,7 @@ import org.springframework.web.multipart.MultipartFile
 import org.springframework.web.server.ResponseStatusException
 
 @RestController
-@RequestMapping("/meter-readings")
+@RequestMapping("api/meter-readings")
 class MeterReadingController(
     private val meterReadingIngestionService: MeterReadingIngestionService
 ) {
