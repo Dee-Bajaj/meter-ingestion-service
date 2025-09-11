@@ -1,5 +1,6 @@
 package com.deepti.meter_ingestion_service.core.service
 
+import com.deepti.meter_ingestion_service.core.model.ErrorReport
 import com.deepti.meter_ingestion_service.core.parser.NEMParser
 import com.deepti.meter_ingestion_service.core.repository.MeterReadingRepository
 import jakarta.transaction.Transactional
@@ -14,8 +15,10 @@ class MeterReadingIngestionService(
 
 ) {
     @Transactional
-    fun ingestMeterReadings(file: MultipartFile) {
-        val parsedReadings = nemParser.parseInput(file.inputStream)
+    fun ingestMeterReadings(file: MultipartFile) : List<ErrorReport>? {
+        val parsedResult = nemParser.parseInput(file.inputStream)
+        val parsedReadings = parsedResult.first
         meterReadingRepository.saveAll(parsedReadings)
+        return parsedResult.second
     }
 }

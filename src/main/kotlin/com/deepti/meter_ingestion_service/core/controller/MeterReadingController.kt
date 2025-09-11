@@ -1,5 +1,6 @@
 package com.deepti.meter_ingestion_service.core.controller
 
+import com.deepti.meter_ingestion_service.core.model.ErrorReport
 import com.deepti.meter_ingestion_service.core.service.MeterReadingIngestionService
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -15,12 +16,11 @@ class MeterReadingController(
     private val meterReadingIngestionService: MeterReadingIngestionService
 ) {
     @PostMapping("/upload")
-    fun uploadMeterReadings(@RequestParam("file") file: MultipartFile): ResponseEntity<String> {
-        return try {
-            meterReadingIngestionService.ingestMeterReadings(file)
-            ResponseEntity.ok("Meter readings ingested successfully")
-        } catch (ex: Exception) {
-            ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Failed to ingest readings: ${ex.message}")
-        }
+    fun uploadMeterReadings(@RequestParam("file") file: MultipartFile): ResponseEntity<List<ErrorReport>?> {
+        val errorReport = meterReadingIngestionService.ingestMeterReadings(file)
+        return if(errorReport.isNullOrEmpty())
+            ResponseEntity.ok().build()
+        else
+            ResponseEntity.status(HttpStatus.PARTIAL_CONTENT).body(errorReport)
     }
 }
