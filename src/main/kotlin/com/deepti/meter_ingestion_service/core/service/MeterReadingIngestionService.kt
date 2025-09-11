@@ -6,7 +6,7 @@ import com.deepti.meter_ingestion_service.core.repository.MeterReadingRepository
 import jakarta.transaction.Transactional
 import org.springframework.stereotype.Service
 import org.springframework.web.multipart.MultipartFile
-
+import org.slf4j.LoggerFactory
 
 @Service
 class MeterReadingIngestionService(
@@ -14,6 +14,8 @@ class MeterReadingIngestionService(
     private val nemParser: NEMParser
 
 ) {
+    private val logger = LoggerFactory.getLogger(javaClass)
+
     @Transactional
     fun ingestMeterReadings(file: MultipartFile) : List<ErrorReport>? {
         val parsedResult = nemParser.parseInput(file.inputStream)
@@ -24,6 +26,7 @@ class MeterReadingIngestionService(
             parsedReadings.map { it.nmi },
             parsedReadings.map { it.timestamp})
         val newReadings = parsedReadings.filterNot { it in existingReadings }
+        logger.info("Skipping ${existingReadings.count()} existingReadings")
 
         newReadings.chunked(SAVE_BATCH_SIZE).forEach { batch ->
             meterReadingRepository.saveAll(batch)

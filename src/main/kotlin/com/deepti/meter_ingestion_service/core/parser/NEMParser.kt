@@ -2,6 +2,7 @@ package com.deepti.meter_ingestion_service.core.parser
 
 import com.deepti.meter_ingestion_service.core.model.ErrorReport
 import com.deepti.meter_ingestion_service.core.model.MeterReading
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import java.io.InputStream
 import java.lang.Exception
@@ -12,6 +13,8 @@ import java.time.format.DateTimeFormatter
 
 @Component
 class NEMParser {
+    private val logger = LoggerFactory.getLogger(javaClass)
+
     fun parseInput(inputStream: InputStream): Pair<List<MeterReading>, List<ErrorReport>?> {
         lateinit var currentNmi: String
         lateinit var intervalLength: String
@@ -52,6 +55,7 @@ class NEMParser {
                         }
                     }
                 } catch (ex: Exception) {
+                    logger.error("Error occurred for current nmi value $currentNmi")
                     failedRows.add(ErrorReport(currentNmi, line.take(50), ex.message!!))
                 }
             }
