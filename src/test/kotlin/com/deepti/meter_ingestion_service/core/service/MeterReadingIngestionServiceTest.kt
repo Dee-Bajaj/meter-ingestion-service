@@ -2,10 +2,12 @@ package com.deepti.meter_ingestion_service.core.service
 
 import com.deepti.meter_ingestion_service.core.model.ErrorReport
 import com.deepti.meter_ingestion_service.core.model.MeterReading
+import com.deepti.meter_ingestion_service.core.model.customException.InvalidNEMStructureException
 import com.deepti.meter_ingestion_service.core.parser.NEMParser
 import com.deepti.meter_ingestion_service.core.repository.MeterReadingRepository
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
@@ -144,5 +146,20 @@ class MeterReadingIngestionServiceTest {
             MeterReading(nmi = nmi, timestamp = timestamp2, consumption = BigDecimal("2.2"))
         )
         verify(meterReadingRepository).saveAll(expectedToBeSaved)
+    }
+
+    @Test
+    fun `SHOULD throw InvalidNEMStructureException WHEN structure is wrong`() {
+        val errors = listOf(ErrorReport("NEM1201009", "300,20050301,0,0,0,0,0", "error msg"))
+        whenever(nemParser.parseInput(any()))
+            .doReturn(Pair(null, errors))
+        val inputStream = ByteArrayInputStream("testInput".toByteArray())
+        val mockMultipartFile = MockMultipartFile(
+            "file",
+            "test.csv",
+            "text/csv",
+            inputStream
+        )
+        assertThrows<InvalidNEMStructureException> { meterReadingIngestionService.ingestMeterReadings(mockMultipartFile) }
     }
 }

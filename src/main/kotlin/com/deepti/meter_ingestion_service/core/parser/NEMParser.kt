@@ -2,6 +2,7 @@ package com.deepti.meter_ingestion_service.core.parser
 
 import com.deepti.meter_ingestion_service.core.model.ErrorReport
 import com.deepti.meter_ingestion_service.core.model.MeterReading
+import com.deepti.meter_ingestion_service.core.validator.NEMStructureValidator
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import java.io.InputStream
@@ -12,10 +13,12 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 @Component
-class NEMParser {
+class NEMParser(
+    private val nemStructureValidator: NEMStructureValidator
+) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
-    fun parseInput(inputStream: InputStream): Pair<List<MeterReading>, List<ErrorReport>?> {
+    fun parseInput(inputStream: InputStream): Pair<List<MeterReading>?, List<ErrorReport>?> {
         lateinit var currentNmi: String
         lateinit var intervalLength: String
         var numOfReadings: Int? = null
@@ -23,7 +26,12 @@ class NEMParser {
         val failedRows = mutableListOf<ErrorReport>()
 
         inputStream.bufferedReader().useLines { lines ->
-            lines.forEach { line ->
+            val lineList = lines.toList()
+            val errors = nemStructureValidator.validateStructure(lineList)
+            if(errors.isNotEmpty())
+                return Pair(null,errors)
+
+            lineList.forEach { line ->
                 try {
                     when {
                         line.startsWith(NMI_DATA_PREFIX) -> {
