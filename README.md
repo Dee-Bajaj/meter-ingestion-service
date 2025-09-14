@@ -15,6 +15,7 @@ What would you have done differently if you had more time?
 - Consider automating the file upload process, by using airflow jobs (or something similar). airflow DAG when triggered can call the upload endpoint. This can happen at a scheduled interval (maybe next due date for readings).
 - Add datadog for monitoring and alerting.
 - Add API documentation with swagger
+- I missed to add security, I would definitely add that in a production grade setup.
 
 What is the rationale for the design choices that you have made?
 - Modular design - I have tried to keep the design modular, keeping modules like parser, validator independent making reusability and testability easier.
